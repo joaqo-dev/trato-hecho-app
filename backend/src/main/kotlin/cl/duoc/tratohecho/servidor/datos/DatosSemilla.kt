@@ -8,6 +8,7 @@ import cl.duoc.tratohecho.servidor.modelo.CotizacionEntity
 import cl.duoc.tratohecho.servidor.modelo.EmpresaEntity
 import cl.duoc.tratohecho.servidor.modelo.ImpuestoEntity
 import cl.duoc.tratohecho.servidor.modelo.ItemCotizacionEntity
+import cl.duoc.tratohecho.servidor.modelo.ParametroEntity
 import cl.duoc.tratohecho.servidor.modelo.ProductoEntity
 import cl.duoc.tratohecho.servidor.modelo.UnidadEntity
 import cl.duoc.tratohecho.servidor.modelo.UsuarioEntity
@@ -26,6 +27,32 @@ object DatosSemilla {
 
     const val CLAVE_DEMO = "Trato123"
     private const val DIA = 24L * 60 * 60 * 1000
+
+    // Opciones de las listas de selección de la app. Se guardan en la tabla "parametros":
+    // para ocultar una opción basta con poner "activo": false en su registro (ver README).
+    fun parametros(): List<ParametroEntity> {
+        var orden = 0
+        fun p(tipo: String, codigo: String, etiqueta: String, descripcion: String = "") =
+            ParametroEntity(id = "$tipo:$codigo", tipo = tipo, codigo = codigo, etiqueta = etiqueta, descripcion = descripcion, orden = orden++)
+        return listOf(
+            p("MONEDA", "CLP", "Peso chileno", "$"),
+            p("MONEDA", "USD", "Dólar", "US$"),
+            p("MONEDA", "UF", "Unidad de Fomento", "UF"),
+            p("ROL", "ADMINISTRADOR", "Administrador"),
+            p("ROL", "SUPERVISOR", "Supervisor"),
+            p("ROL", "VENDEDOR", "Vendedor"),
+            p("TIPO_DESCUENTO", "PORCENTAJE", "Porcentaje (%)"),
+            p("TIPO_DESCUENTO", "MONTO", "Monto"),
+            p("ESTADO_COTIZACION", "BORRADOR", "Borrador"),
+            p("ESTADO_COTIZACION", "ENVIADA", "Enviada"),
+            p("ESTADO_COTIZACION", "ACEPTADA", "Aceptada"),
+            p("ESTADO_COTIZACION", "RECHAZADA", "Rechazada"),
+            p("ESTADO_COTIZACION", "FACTURADA", "Facturada"),
+            p("ESTADO_COTIZACION", "VENCIDA", "Vencida"),
+            p("ESTADO_COTIZACION", "ANULADA", "Anulada"),
+            p("ESTADO_COTIZACION", "REEMPLAZADA", "Reemplazada")
+        )
+    }
 
     fun crear(ahora: Long): BaseDatosServidor {
         val bd = BaseDatosServidor()

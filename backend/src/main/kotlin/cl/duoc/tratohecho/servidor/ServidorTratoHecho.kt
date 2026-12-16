@@ -12,6 +12,7 @@ import cl.duoc.tratohecho.servidor.modelo.EstadoCotizacion
 import cl.duoc.tratohecho.servidor.modelo.ImpuestoEntity
 import cl.duoc.tratohecho.servidor.modelo.LoginRequest
 import cl.duoc.tratohecho.servidor.modelo.LoginResponse
+import cl.duoc.tratohecho.servidor.modelo.ParametroEntity
 import cl.duoc.tratohecho.servidor.modelo.ProductoEntity
 import cl.duoc.tratohecho.servidor.modelo.ReasignarClienteRequest
 import cl.duoc.tratohecho.servidor.modelo.Rol
@@ -37,6 +38,11 @@ class ServidorTratoHecho(private val almacen: AlmacenJdbc) {
     private val bd: BaseDatosServidor = almacen.cargar()
         ?: DatosSemilla.crear(System.currentTimeMillis()).also { almacen.guardar(it) }
 
+    init {
+        // Primera vez (o base anterior a esta tabla): carga las opciones iniciales de las listas
+        if (almacen.cargarParametros().isEmpty()) almacen.reemplazarParametros(DatosSemilla.parametros())
+    }
+
     // Sesiones abiertas: token aleatorio → id del usuario (se guardan en la base para sobrevivir reinicios)
     private val sesiones = ConcurrentHashMap(almacen.cargarSesiones())
 
@@ -55,6 +61,7 @@ class ServidorTratoHecho(private val almacen: AlmacenJdbc) {
             "usuarios" -> if (ruta.getOrNull(2) == "traspasar-clientes") traspasarClientes(ruta[1], cuerpo, usuario)
             else usuarios(metodo, ruta.getOrNull(1), cuerpo, usuario)
             "vendedores" -> vendedores(usuario)
+            "parametros" -> parametros(metodo)
             "unidades" -> catalogo(metodo, ruta.getOrNull(1), cuerpo, usuario, bd.unidades, UnidadEntity::class.java) { it.id }
             "impuestos" -> catalogo(metodo, ruta.getOrNull(1), cuerpo, usuario, bd.impuestos, ImpuestoEntity::class.java) { it.id }
             "productos" -> catalogo(metodo, ruta.getOrNull(1), cuerpo, usuario, bd.productos, ProductoEntity::class.java) { it.id }
@@ -92,6 +99,15 @@ class ServidorTratoHecho(private val almacen: AlmacenJdbc) {
 
     private fun exigirAdministrador(usuario: UsuarioEntity) {
         if (usuario.rol != Rol.ADMINISTRADOR) throw ErrorServidor(403, "Solo el administrador puede realizar esta acción")
+    }
+
+    // ---------------- Parámetros (opciones de las listas de selección) ----------------
+
+    // Comunes a todas las empresas y de solo lectura para la app; se administran en la base de datos
+    // (tabla "parametros"). Solo se envían las opciones activas, ordenadas.
+    private fun parametros(metodo: String): List<ParametroEntity> {
+        if (metodo != "GET") throw ErrorServidor(405, "Los parámetros son de solo lectura")
+        return almacen.cargarParametros().filter { it.activo }.sortedBy { it.orden }
     }
 
     // ---------------- Empresa ----------------
@@ -434,6 +450,7 @@ class ServidorTratoHecho(private val almacen: AlmacenJdbc) {
         bd.productos.apply { clear(); addAll(semilla.productos) }
         bd.clientes.apply { clear(); addAll(semilla.clientes) }
         bd.cotizaciones.apply { clear(); addAll(semilla.cotizaciones) }
+        almacen.reemplazarParametros(DatosSemilla.parametros())
         bd.correlativos.apply { clear(); putAll(semilla.correlativos) }
         guardar()
         // Las sesiones abiertas dejan de valer: la app vuelve al login

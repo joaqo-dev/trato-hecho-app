@@ -167,6 +167,18 @@ data class CotizacionConItems(
 
 // ---------------- Peticiones y respuestas ----------------
 
+// Opción de una lista de selección de la app (monedas, roles, tipos de descuento, estados).
+// tipo agrupa la lista; codigo es el valor que entiende la app; etiqueta es lo que ve el usuario.
+data class ParametroEntity(
+    val id: String,
+    val tipo: String,
+    val codigo: String,
+    val etiqueta: String,
+    val descripcion: String = "",
+    val orden: Int = 0,
+    val activo: Boolean = true
+)
+
 data class LoginRequest(val correo: String, val clave: String)
 
 data class LoginResponse(val token: String, val usuario: UsuarioEntity, val empresa: EmpresaEntity)

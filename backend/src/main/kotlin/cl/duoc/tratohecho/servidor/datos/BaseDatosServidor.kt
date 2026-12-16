@@ -9,7 +9,7 @@ import cl.duoc.tratohecho.servidor.modelo.UnidadEntity
 import cl.duoc.tratohecho.servidor.modelo.UsuarioEntity
 
 // Datos del servidor en memoria. Contiene TODAS las empresas; el servidor filtra por empresa
-// antes de responder. AlmacenSqlite los guarda en la base de datos después de cada cambio.
+// antes de responder. AlmacenJdbc los guarda en la base de datos después de cada cambio.
 data class BaseDatosServidor(
     val empresas: MutableList<EmpresaEntity> = mutableListOf(),
     val usuarios: MutableList<UsuarioServidor> = mutableListOf(),

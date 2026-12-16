@@ -1,5 +1,6 @@
 package cl.duoc.tratohecho.servidor.datos
 
+import cl.duoc.tratohecho.servidor.modelo.ParametroEntity
 import com.google.gson.Gson
 import java.sql.Connection
 import java.sql.DriverManager
@@ -95,6 +96,29 @@ class AlmacenJdbc(
         }
     }
 
+    // ---------------- Parámetros (opciones de las listas de selección de la app) ----------------
+    // No pasan por la copia en memoria: se leen de la tabla en cada consulta, así un cambio
+    // hecho directo en la base (ej: desactivar una moneda) se ve en la app sin reiniciar el servidor.
+
+    @Synchronized
+    fun cargarParametros(): List<ParametroEntity> = leerComo("parametros")
+
+    // Deja la tabla con los valores iniciales (primera vez o al reiniciar los datos desde el panel)
+    @Synchronized
+    fun reemplazarParametros(parametros: List<ParametroEntity>) {
+        val c = conectar()
+        c.autoCommit = false
+        try {
+            escribir(c, "parametros", parametros) { it.id to "global" }
+            c.commit()
+        } catch (e: Exception) {
+            c.rollback()
+            throw e
+        } finally {
+            c.autoCommit = true
+        }
+    }
+
     // ---------------- Sesiones de la app (token aleatorio → usuario) ----------------
 
     @Synchronized
@@ -150,6 +174,6 @@ class AlmacenJdbc(
     }
 
     companion object {
-        private val TABLAS = listOf("empresas", "usuarios", "unidades", "impuestos", "productos", "clientes", "cotizaciones")
+        private val TABLAS = listOf("empresas", "usuarios", "unidades", "impuestos", "productos", "clientes", "cotizaciones", "parametros")
     }
 }
