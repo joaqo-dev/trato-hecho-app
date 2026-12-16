@@ -34,12 +34,14 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.tratohecho.domain.model.Moneda
 import cl.duoc.tratohecho.domain.model.TipoDescuento
 import cl.duoc.tratohecho.ui.theme.DURACION_CORTA
+import cl.duoc.tratohecho.domain.model.OpcionLista
 
 // Descuento opcional y discreto: no forma parte del flujo principal.
 // Plegado se ve solo un enlace; al tocarlo aparece el tipo (% o monto) y el valor.
 @Composable
 fun SeccionDescuento(
     textoEnlace: String,
+    opciones: List<OpcionLista<TipoDescuento>>,
     tipo: TipoDescuento,
     onTipoChange: (TipoDescuento) -> Unit,
     valor: String,
@@ -78,11 +80,12 @@ fun SeccionDescuento(
                         Icon(Icons.Filled.Close, contentDescription = "Quitar descuento")
                     }
                 }
+                // Los tipos de descuento llegan desde la API (GET /parametros)
                 SelectorOpciones(
-                    opciones = TipoDescuento.entries,
-                    seleccionada = tipo,
-                    textoDe = { if (it == TipoDescuento.PORCENTAJE) "Porcentaje (%)" else "Monto (${moneda.simbolo})" },
-                    onSeleccionar = onTipoChange
+                    opciones = opciones,
+                    seleccionada = opciones.firstOrNull { it.valor == tipo },
+                    textoDe = { if (it.valor == TipoDescuento.MONTO) "${it.etiqueta} (${moneda.simbolo})" else it.etiqueta },
+                    onSeleccionar = { onTipoChange(it.valor) }
                 )
                 Spacer(Modifier.height(8.dp))
                 CampoTexto(

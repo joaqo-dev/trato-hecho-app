@@ -109,6 +109,7 @@ import cl.duoc.tratohecho.utils.Formatos
 import cl.duoc.tratohecho.viewmodel.CotizacionFormViewModel
 import cl.duoc.tratohecho.viewmodel.EventoFormCotizacion
 import cl.duoc.tratohecho.viewmodel.ItemFormState
+import cl.duoc.tratohecho.domain.model.OpcionLista
 
 @Composable
 fun CotizacionFormScreen(
@@ -120,6 +121,8 @@ fun CotizacionFormScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val clientes by viewModel.clientes.collectAsStateWithLifecycle()
     val productos by viewModel.productos.collectAsStateWithLifecycle()
+    val monedas by viewModel.monedas.collectAsStateWithLifecycle()
+    val tiposDescuento by viewModel.tiposDescuento.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collect { evento ->
@@ -213,6 +216,7 @@ fun CotizacionFormScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 CampoMoneda(
                     moneda = estado.moneda,
+                    opciones = monedas,
                     onSeleccionar = viewModel::onMonedaChange,
                     habilitado = !estado.cargandoTipoCambio,
                     modifier = Modifier.weight(1f)
@@ -319,6 +323,7 @@ fun CotizacionFormScreen(
             // El descuento es opcional: queda como un enlace discreto bajo los totales
             SeccionDescuento(
                 textoEnlace = "Agregar descuento a la cotización",
+                opciones = tiposDescuento,
                 tipo = estado.descuentoGlobalTipo,
                 onTipoChange = viewModel::onDescuentoGlobalTipoChange,
                 valor = estado.descuentoGlobal,
@@ -362,6 +367,7 @@ fun CotizacionFormScreen(
         DialogoItem(
             estado = dialogo,
             moneda = estado.moneda,
+            tiposDescuento = tiposDescuento,
             productos = productos,
             onProducto = viewModel::onItemProductoChange,
             onDescripcion = viewModel::onItemDescripcionChange,
@@ -380,6 +386,7 @@ fun CotizacionFormScreen(
 private fun DialogoItem(
     estado: ItemFormState,
     moneda: Moneda,
+    tiposDescuento: List<OpcionLista<TipoDescuento>>,
     productos: List<ProductoEntity>,
     onProducto: (ProductoEntity) -> Unit,
     onDescripcion: (String) -> Unit,
@@ -487,6 +494,7 @@ private fun DialogoItem(
                 estado.errores.impuesto?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 SeccionDescuento(
                     textoEnlace = "Agregar descuento al ítem",
+                    opciones = tiposDescuento,
                     tipo = estado.descuentoTipo,
                     onTipoChange = onDescuentoTipo,
                     valor = estado.descuento,
@@ -526,6 +534,7 @@ private fun FilaCalculo(concepto: String, monto: String) {
 @Composable
 private fun CampoMoneda(
     moneda: Moneda,
+    opciones: List<OpcionLista<Moneda>>,
     onSeleccionar: (Moneda) -> Unit,
     habilitado: Boolean,
     modifier: Modifier = Modifier
@@ -569,7 +578,8 @@ private fun CampoMoneda(
             shape = MaterialTheme.shapes.medium,
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ) {
-            Moneda.entries.forEach { opcion ->
+            // Las monedas llegan desde la API (GET /parametros)
+            opciones.forEach { (opcion, etiqueta) ->
                 val elegida = opcion == moneda
                 DropdownMenuItem(
                     text = {
@@ -580,7 +590,7 @@ private fun CampoMoneda(
                                 fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Normal
                             )
                             Text(
-                                opcion.etiqueta,
+                                etiqueta,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

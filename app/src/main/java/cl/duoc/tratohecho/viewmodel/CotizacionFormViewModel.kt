@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
+import cl.duoc.tratohecho.data.repository.ParametroRepository
+import cl.duoc.tratohecho.domain.model.OpcionLista
 
 data class CotizacionErrores(
     val cliente: String? = null,
@@ -117,7 +119,8 @@ class CotizacionFormViewModel @Inject constructor(
     private val sesionDataStore: SesionDataStore,
     private val gestorSincronizacion: GestorSincronizacion,
     clienteRepository: ClienteRepository,
-    catalogoRepository: CatalogoRepository
+    catalogoRepository: CatalogoRepository,
+    parametroRepository: ParametroRepository
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(CotizacionFormUiState())
@@ -135,6 +138,12 @@ class CotizacionFormViewModel @Inject constructor(
     val unidades: StateFlow<List<UnidadEntity>> = catalogoRepository.observarUnidades()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val impuestos: StateFlow<List<ImpuestoEntity>> = catalogoRepository.observarImpuestos()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    // Opciones de los selectores de moneda y tipo de descuento (vienen de GET /parametros)
+    val monedas: StateFlow<List<OpcionLista<Moneda>>> = parametroRepository.monedas()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val tiposDescuento: StateFlow<List<OpcionLista<TipoDescuento>>> = parametroRepository.tiposDescuento()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {

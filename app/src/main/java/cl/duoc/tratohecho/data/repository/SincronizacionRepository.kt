@@ -6,6 +6,7 @@ import cl.duoc.tratohecho.data.local.dao.CatalogoDao
 import cl.duoc.tratohecho.data.local.dao.ClienteDao
 import cl.duoc.tratohecho.data.local.dao.CotizacionDao
 import cl.duoc.tratohecho.data.local.dao.EmpresaDao
+import cl.duoc.tratohecho.data.local.dao.ParametroDao
 import cl.duoc.tratohecho.data.local.dao.UsuarioDao
 import cl.duoc.tratohecho.data.local.entity.CotizacionEntity
 import cl.duoc.tratohecho.data.remote.TratoHechoApi
@@ -32,7 +33,8 @@ class SincronizacionRepository @Inject constructor(
     private val usuarioDao: UsuarioDao,
     private val catalogoDao: CatalogoDao,
     private val clienteDao: ClienteDao,
-    private val cotizacionDao: CotizacionDao
+    private val cotizacionDao: CotizacionDao,
+    private val parametroDao: ParametroDao
 ) {
     fun contarPendientes(): Flow<Int> =
         combine(clienteDao.contarPendientes(), cotizacionDao.contarPendientes()) { c, q -> c + q }
@@ -66,6 +68,7 @@ class SincronizacionRepository @Inject constructor(
         // antes eran 7-8 llamadas una tras otra y la espera se sumaba.
         val cotizaciones = coroutineScope {
             val empresa = async { api.obtenerEmpresa() }
+            val parametros = async { api.obtenerParametros() }
             val unidades = async { api.obtenerUnidades() }
             val impuestos = async { api.obtenerImpuestos() }
             val productos = async { api.obtenerProductos() }
@@ -74,6 +77,7 @@ class SincronizacionRepository @Inject constructor(
             val usuarios = if (sesion.rol == Rol.ADMINISTRADOR) async { api.obtenerUsuarios() } else null
 
             empresaDao.guardar(empresa.await())
+            parametroDao.reemplazarTodos(parametros.await())
             catalogoDao.reemplazarCatalogo(unidades.await(), impuestos.await(), productos.await())
             clienteDao.reemplazarSincronizados(clientes.await())
             cotizacionDao.reemplazarSincronizadas(cotizaciones.await())

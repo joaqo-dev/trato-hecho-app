@@ -9,11 +9,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-// Botones segmentados para elegir una opción (moneda, tipo de descuento, rol)
+// Botones segmentados para elegir una opción (tipo de descuento, rol)
 @Composable
 fun <T> SelectorOpciones(
     opciones: List<T>,
-    seleccionada: T,
+    seleccionada: T?,
     textoDe: (T) -> String,
     onSeleccionar: (T) -> Unit,
     modifier: Modifier = Modifier,

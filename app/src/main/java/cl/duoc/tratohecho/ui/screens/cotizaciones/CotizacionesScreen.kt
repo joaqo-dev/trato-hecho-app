@@ -41,6 +41,7 @@ import cl.duoc.tratohecho.ui.components.EstadoVacio
 import cl.duoc.tratohecho.ui.components.TarjetaCotizacion
 import cl.duoc.tratohecho.ui.theme.Pildora
 import cl.duoc.tratohecho.viewmodel.CotizacionesViewModel
+import cl.duoc.tratohecho.domain.model.OpcionLista
 
 @Composable
 fun CotizacionesScreen(
@@ -55,6 +56,7 @@ fun CotizacionesScreen(
 ) {
     val cotizaciones by viewModel.cotizaciones.collectAsStateWithLifecycle()
     val filtro by viewModel.filtro.collectAsStateWithLifecycle()
+    val estados by viewModel.estados.collectAsStateWithLifecycle()
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -82,11 +84,12 @@ fun CotizacionesScreen(
                     .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
                 // "Todas" deja claro qué se está viendo cuando no hay filtro (visibilidad del estado)
-                (listOf<EstadoCotizacion?>(null) + EstadoCotizacion.entries).forEach { estado ->
+                // Los estados llegan desde la API (GET /parametros)
+                (listOf<OpcionLista<EstadoCotizacion>?>(null) + estados).forEach { opcion ->
                     FilterChip(
-                        selected = filtro == estado,
-                        onClick = { viewModel.onFiltroChange(estado) },
-                        label = { Text(estado?.etiqueta ?: "Todas") },
+                        selected = filtro == opcion?.valor,
+                        onClick = { viewModel.onFiltroChange(opcion?.valor) },
+                        label = { Text(opcion?.etiqueta ?: "Todas") },
                         shape = Pildora,
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primary,

@@ -7,6 +7,7 @@ import cl.duoc.tratohecho.data.local.dao.CatalogoDao
 import cl.duoc.tratohecho.data.local.dao.ClienteDao
 import cl.duoc.tratohecho.data.local.dao.CotizacionDao
 import cl.duoc.tratohecho.data.local.dao.EmpresaDao
+import cl.duoc.tratohecho.data.local.dao.ParametroDao
 import cl.duoc.tratohecho.data.local.dao.UsuarioDao
 import dagger.Module
 import dagger.Provides
@@ -32,4 +33,5 @@ object DatabaseModule {
     @Provides fun provideClienteDao(db: AppDatabase): ClienteDao = db.clienteDao()
     @Provides fun provideCatalogoDao(db: AppDatabase): CatalogoDao = db.catalogoDao()
     @Provides fun provideCotizacionDao(db: AppDatabase): CotizacionDao = db.cotizacionDao()
+    @Provides fun provideParametroDao(db: AppDatabase): ParametroDao = db.parametroDao()
 }

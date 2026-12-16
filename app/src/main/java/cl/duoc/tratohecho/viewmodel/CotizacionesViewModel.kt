@@ -13,11 +13,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import cl.duoc.tratohecho.data.repository.ParametroRepository
+import cl.duoc.tratohecho.domain.model.OpcionLista
 
 @HiltViewModel
 class CotizacionesViewModel @Inject constructor(
-    cotizacionRepository: CotizacionRepository
+    cotizacionRepository: CotizacionRepository,
+    parametroRepository: ParametroRepository
 ) : ViewModel() {
+
+    // Estados para los filtros (vienen de GET /parametros)
+    val estados: StateFlow<List<OpcionLista<EstadoCotizacion>>> = parametroRepository.estadosCotizacion()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // null = todas las vigentes (sin las versiones reemplazadas)
     private val _filtro = MutableStateFlow<EstadoCotizacion?>(null)

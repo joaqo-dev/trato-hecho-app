@@ -1,14 +1,15 @@
 package cl.duoc.tratohecho.utils
 
-import android.util.Patterns
-
 // Reglas de validación de los formularios. Devuelven el mensaje de error o null si el valor es válido.
 // Se usan desde los ViewModel, así la lógica no queda dentro de los componentes visuales.
 object Validaciones {
 
+    // Formato de correo: algo@dominio.ext (sin depender de clases de Android, así se puede probar en JVM)
+    private val FORMATO_CORREO = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
     // "La descripción es obligatoria" / "El nombre es obligatorio"
     private fun obligatorio(campo: String): String =
-        if (campo.startsWith("La ")) "$campo es obligatoria" else obligatorio(campo)
+        if (campo.startsWith("La ")) "$campo es obligatoria" else "$campo es obligatorio"
 
     fun requerido(valor: String, campo: String): String? =
         if (valor.isBlank()) obligatorio(campo) else null
@@ -22,7 +23,7 @@ object Validaciones {
 
     fun correo(valor: String): String? = when {
         valor.isBlank() -> "El correo es obligatorio"
-        !Patterns.EMAIL_ADDRESS.matcher(valor.trim()).matches() -> "Ingresa un correo válido (ej: nombre@empresa.cl)"
+        !FORMATO_CORREO.matches(valor.trim()) -> "Ingresa un correo válido (ej: nombre@empresa.cl)"
         else -> null
     }
 

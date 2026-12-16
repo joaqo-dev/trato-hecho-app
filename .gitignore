@@ -24,3 +24,9 @@ gradle/gradle-daemon-jvm.properties
 
 # Secretos del despliegue (compose.yml)
 .env
+
+# Firma del APK (nunca a git)
+keystore.properties
+*.jks
+*.keystore
+*.apk

@@ -4,6 +4,7 @@ import cl.duoc.tratohecho.data.local.entity.ClienteConContactos
 import cl.duoc.tratohecho.data.local.entity.CotizacionConItems
 import cl.duoc.tratohecho.data.local.entity.EmpresaEntity
 import cl.duoc.tratohecho.data.local.entity.ImpuestoEntity
+import cl.duoc.tratohecho.data.local.entity.ParametroEntity
 import cl.duoc.tratohecho.data.local.entity.ProductoEntity
 import cl.duoc.tratohecho.data.local.entity.UnidadEntity
 import cl.duoc.tratohecho.data.local.entity.UsuarioEntity
@@ -19,7 +20,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 
 // API REST de la plataforma Trato Hecho (la misma que usa la web).
-// La responde el servidor de la carpeta backend/ (expuesto con ngrok). La empresa se obtiene del token.
+// La responde el servidor de la carpeta backend/ (publicado en https://tratohecho-api.joaqo.dev). La empresa se obtiene del token.
 interface TratoHechoApi {
 
     @POST("auth/login")
@@ -46,6 +47,10 @@ interface TratoHechoApi {
     // Vendedores activos de la empresa (administrador y supervisor)
     @GET("vendedores")
     suspend fun obtenerVendedores(): List<UsuarioEntity>
+
+    // ---------- Parámetros: opciones de las listas de selección ----------
+    @GET("parametros")
+    suspend fun obtenerParametros(): List<ParametroEntity>
 
     // ---------- Catálogo ----------
     @GET("unidades")

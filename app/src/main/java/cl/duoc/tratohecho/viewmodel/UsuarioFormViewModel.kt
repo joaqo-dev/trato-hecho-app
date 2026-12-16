@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
+import cl.duoc.tratohecho.data.repository.ParametroRepository
+import cl.duoc.tratohecho.domain.model.OpcionLista
 
 data class UsuarioErrores(
     val nombre: String? = null,
@@ -69,9 +71,13 @@ class UsuarioFormViewModel @Inject constructor(
     private val usuarioRepository: UsuarioRepository,
     private val clienteRepository: ClienteRepository,
     private val gestorSincronizacion: GestorSincronizacion,
-    private val sesionDataStore: SesionDataStore
+    private val sesionDataStore: SesionDataStore,
+    parametroRepository: ParametroRepository
 ) : ViewModel() {
 
+    // Perfiles disponibles para el selector de rol (vienen de GET /parametros)
+    val roles: StateFlow<List<OpcionLista<Rol>>> = parametroRepository.roles()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _estado = MutableStateFlow(UsuarioFormUiState())
     val estado: StateFlow<UsuarioFormUiState> = _estado.asStateFlow()

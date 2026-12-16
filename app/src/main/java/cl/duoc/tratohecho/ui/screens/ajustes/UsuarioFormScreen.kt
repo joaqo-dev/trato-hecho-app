@@ -59,6 +59,7 @@ fun UsuarioFormScreen(
     viewModel: UsuarioFormViewModel = hiltViewModel()
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val roles by viewModel.roles.collectAsStateWithLifecycle()
     val vendedores by viewModel.vendedoresDisponibles.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -88,11 +89,12 @@ fun UsuarioFormScreen(
             )
 
             TituloSeccion("Perfil")
+            // Los perfiles llegan desde la API (GET /parametros)
             SelectorOpciones(
-                opciones = Rol.entries,
-                seleccionada = estado.rol,
+                opciones = roles,
+                seleccionada = roles.firstOrNull { it.valor == estado.rol },
                 textoDe = { it.etiqueta },
-                onSeleccionar = viewModel::onRolChange,
+                onSeleccionar = { viewModel.onRolChange(it.valor) },
                 habilitado = !estado.esUsuarioActual
             )
             Text(
