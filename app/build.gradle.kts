@@ -22,14 +22,30 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // URL del servidor (backend/). Se cambia en local.properties con:
+        // URL del servidor (backend/). Por defecto, el servidor de producción.
+        // Para probar contra otro servidor (ej: ngrok) se cambia en local.properties con:
         //   tratohecho.api.url=https://tu-dominio.ngrok-free.app/v1/
-        // Por defecto apunta al servidor local visto desde el emulador (10.0.2.2 = el computador).
         val propiedades = Properties().apply {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
         }
-        val urlApi = propiedades.getProperty("tratohecho.api.url") ?: "http://10.0.2.2:8080/v1/"
+        val urlApi = propiedades.getProperty("tratohecho.api.url") ?: "https://tratohecho-api.joaqo.dev/v1/"
         buildConfigField("String", "URL_API", "\"$urlApi\"")
+    }
+
+    // Firma del APK de publicación. Los datos del keystore están en keystore.properties
+    // (raíz del proyecto, fuera de git). Sin ese archivo el APK release sale sin firmar.
+    val firma = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    signingConfigs {
+        if (firma.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = rootProject.file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -37,6 +53,7 @@ android {
             optimization {
                 enable = false
             }
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {
@@ -83,6 +100,8 @@ dependencies {
     implementation(libs.okhttp)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
