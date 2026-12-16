@@ -55,6 +55,9 @@ El perfil **Facturación** (órdenes de compra y facturas) queda para la Evaluac
 | Recursos nativos | **Teléfono y correo** (`nativo/ContactoHelper.kt`, marcador con `ACTION_DIAL` sin pedir permiso de llamadas), **estado de red** (`nativo/MonitorRed.kt`, ConnectivityManager), **notificaciones** con permiso en tiempo de ejecución (`nativo/NotificacionesHelper.kt`) y **compartir/correo** con FileProvider y PDF generado con PdfDocument (`nativo/CompartirHelper.kt`, `nativo/GeneradorPdf.kt`). |
 | Animaciones | Línea del **tracker** que se llena al aparecer, efecto de presión (escala 0.97) en tarjetas y botones, pestañas de la barra inferior y del inicio con cambio de color, `AnimatedVisibility` (errores, banners), `animateColorAsState` (estado), `animateFloatAsState` (indicadores y barras), `AnimatedContent` (total, pestañas, botón con loader), `animateContentSize`, `animateItem` en listas y transiciones entre pantallas. |
 | Arquitectura MVVM modular | Ver estructura abajo. Inyección de dependencias con **Hilt**. |
+| Todo desde la API (también las listas) | Las opciones de los selectores (moneda, rol, tipo de descuento y filtros por estado) vienen de `GET /v1/parametros`; clientes, contactos, productos, unidades, impuestos y vendedores vienen de sus endpoints. Ver *Listas de selección* abajo. |
+| Pruebas unitarias | 5 clases en `app/src/test` (JUnit 4 + MockK + kotlinx-coroutines-test). Ver *Pruebas unitarias*. |
+| APK firmado | Firma configurada en `app/build.gradle.kts` con un keystore propio. Ver *APK firmado*. |
 
 ## Diseño de la interfaz
 
@@ -124,6 +127,22 @@ definida en `PANEL_CLAVE` (en desarrollo, `Trato123`); se elige la empresa y des
 - **Factura** las cotizaciones aceptadas (como la empresa).
 - Ve todas las cotizaciones y clientes, y la **última conexión** de cada usuario de la app.
 
+#### Listas de selección (parámetros)
+
+Las opciones de los selectores de la app no están escritas en el código: vienen de `GET /v1/parametros`
+(tabla `parametros` de la base). Cada registro tiene `tipo` (`MONEDA`, `ROL`, `TIPO_DESCUENTO`, `ESTADO_COTIZACION`),
+`codigo`, `etiqueta`, `orden` y `activo`. La app las guarda en Room (tabla `parametros`) al sincronizar y los
+ViewModel las leen con `ParametroRepository`. El servidor las lee de la base en cada consulta, así que un cambio
+hecho directo en la base se ve en la app en la siguiente sincronización (máximo 15 s), sin reiniciar nada. Ejemplo:
+ocultar el dólar del selector de moneda:
+
+```sql
+-- PostgreSQL (producción): docker compose exec db psql -U tratohecho tratohecho
+UPDATE parametros SET datos = jsonb_set(datos, '{activo}', 'false') WHERE id = 'MONEDA:USD';
+-- volver a mostrarlo
+UPDATE parametros SET datos = jsonb_set(datos, '{activo}', 'true') WHERE id = 'MONEDA:USD';
+```
+
 La app consulta el servidor cada **15 segundos**, así la respuesta del cliente o la factura le llegan sola con una
 notificación.
 
@@ -157,10 +176,7 @@ Cada empresa solo ve su propia información. Los correos de clientes son de prue
 
 ### Con el servidor publicado (lo normal)
 
-1. Abrir el proyecto en **Android Studio** y agregar en `local.properties` (raíz del proyecto; no se sube a GitHub):
-   ```
-   tratohecho.api.url=https://tratohecho-api.joaqo.dev/v1/
-   ```
+1. Abrir el proyecto en **Android Studio**. La app ya apunta a `https://tratohecho-api.joaqo.dev/v1/`.
 2. Ejecutar la configuración `app` en un emulador o teléfono con **Android 8.0 (API 26)** o superior.
 3. Ingresar con alguno de los usuarios de prueba. El panel está en https://tratohecho-api.joaqo.dev/panel.
 
@@ -174,7 +190,7 @@ Cada empresa solo ve su propia información. Los correos de clientes son de prue
    ./backend/iniciar.sh <tu-dominio>.ngrok-free.dev
    ```
 
-> Sin `tratohecho.api.url` la app apunta a `http://10.0.2.2:8080/v1/` (el computador visto desde el emulador).
+> Sin `tratohecho.api.url` la app usa el servidor de producción.
 > En Android 17 el sistema bloquea por defecto la conexión de las apps a la red local, por eso se usa una URL pública.
 
 ### Probar la sincronización híbrida
@@ -188,6 +204,49 @@ Cada empresa solo ve su propia información. Los correos de clientes son de prue
 
 Para volver a los datos iniciales: botón **Reiniciar datos** del panel. Las sesiones abiertas se cierran y la app
 vuelve al login.
+
+## Pruebas unitarias
+
+En `app/src/test/java/cl/duoc/tratohecho/` (corren en la JVM, sin emulador):
+
+| Prueba | Qué valida |
+|---|---|
+| `CalculadoraCotizacionTest` | Subtotal, descuento global, IVA y total; el descuento no supera el monto; redondeo por moneda y conversión CLP → USD. |
+| `ValidadorRutTest` | RUT chileno con módulo 11 (dígito K y 0), formatos con y sin puntos, formato de salida. |
+| `ValidacionesTest` | Mensajes de campo obligatorio, correo, teléfono y rangos de descuento. Detectó un error real: un campo obligatorio vacío (ej. "El nombre") provocaba una recursión infinita y cerraba la app. |
+| `ParametroRepositoryTest` | Las opciones de los selectores salen de lo que respondió la API: orden, etiquetas, opciones desactivadas y códigos desconocidos (DAO simulado con MockK). |
+| `LoginViewModelTest` | Lógica del login en MVVM: no llama a la API con datos inválidos, sincroniza al ingresar y muestra el error del servidor (repositorio simulado con MockK, `Dispatchers.Main` reemplazado con coroutines-test). |
+
+Ejecutarlas: en Android Studio, clic derecho sobre la carpeta `test` → *Run 'Tests in…'*, o en la terminal:
+
+```
+./gradlew :app:testDebugUnitTest
+```
+
+El reporte queda en `app/build/reports/tests/testDebugUnitTest/index.html`.
+
+## APK firmado
+
+La firma de la versión *release* está en `app/build.gradle.kts` (`signingConfigs`). Los datos del keystore se leen de
+`keystore.properties` en la raíz del proyecto; ni ese archivo ni el `.jks` se suben a GitHub (`.gitignore`), porque
+quien tenga el keystore puede publicar actualizaciones de la app en nombre del equipo.
+
+```
+# keystore.properties
+storeFile=tratohecho-release.jks
+storePassword=...
+keyAlias=tratohecho
+keyPassword=...
+```
+
+Generar el APK firmado:
+
+- **Android Studio:** *Build → Generate Signed App Bundle or APK… → APK*, elegir el keystore (o *Create new…*
+  con alias, claves y datos del certificado, validez 25+ años), variante **release** → *Create*.
+- **Terminal:** `./gradlew :app:assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+
+Verificar la firma: `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`
+(está en `Android/sdk/build-tools/<versión>/`).
 
 ## Despliegue en el servidor
 

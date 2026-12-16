@@ -282,7 +282,7 @@ En desarrollo el mismo servidor corre en el computador con **SQLite** (`backend/
 | `backend/iniciar.sh` | Desarrollo: levanta el servidor local y ngrok con un solo comando |
 | `backend/Dockerfile`, `compose.yml`, `.env.example` | Producción: imagen del servidor y contenedores de la API y PostgreSQL |
 
-La URL del servidor se configura en `local.properties` (`tratohecho.api.url`) y llega a la app por `BuildConfig.URL_API`. A cada petición se le agrega el encabezado `ngrok-skip-browser-warning` para saltar la página de aviso de ngrok.
+La URL del servidor es por defecto la de producción; se puede cambiar en `local.properties` (`tratohecho.api.url`) y llega a la app por `BuildConfig.URL_API`. A cada petición se le agrega el encabezado `ngrok-skip-browser-warning` para saltar la página de aviso de ngrok.
 
 | Endpoint | Qué hace | Quién puede |
 |---|---|---|
@@ -506,11 +506,8 @@ Definido en `ui/theme/` (`Color.kt`, `Theme.kt`, `Type.kt`, `Shape.kt`, `Movimie
 
 ## 15. Cómo ejecutar
 
-1. Abrir el proyecto en **Android Studio** y agregar en `local.properties` la URL del servidor publicado:
-   ```
-   tratohecho.api.url=https://tratohecho-api.joaqo.dev/v1/
-   ```
-   (Para un servidor local con ngrok, ver el README.)
+1. Abrir el proyecto en **Android Studio**. La app ya apunta al servidor publicado (`https://tratohecho-api.joaqo.dev/v1/`).
+   (Para un servidor local con ngrok, se cambia en `local.properties`; ver el README.)
 2. Iniciar un emulador con Android 8.0 (API 26) o superior (recomendado: con Google Play, para tener Gmail) y presionar **▶ Run**.
 3. El panel web está en https://tratohecho-api.joaqo.dev/panel.
 4. Ingresar con un usuario de prueba (todos con clave `Trato123`):
